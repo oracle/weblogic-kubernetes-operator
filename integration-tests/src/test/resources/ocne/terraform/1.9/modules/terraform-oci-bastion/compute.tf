@@ -1,7 +1,11 @@
-# Copyright (c) 2024 Oracle Corporation and/or affiliates.  All rights reserved.
+# Copyright (c) 2024, 2026, Oracle and/or its affiliates.  All rights reserved.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl/
 
 resource "oci_core_instance" "bastion" {
+  instance_options {
+    are_legacy_imds_endpoints_disabled = true
+  }
+
   availability_domain = element(local.ad_names, (var.availability_domain - 1))
   compartment_id      = var.compartment_id
 

@@ -237,7 +237,7 @@ pipeline {
                             podman version
                             ulimit -a
                             ulimit -aH
-			    curl --noproxy '*' -s -v http://169.254.169.254/opc/v1/instance/ || true
+			    curl --noproxy '*' -fsS -H "Authorization: Bearer Oracle" http://169.254.169.254/opc/v2/instance/ || true
                         '''
                     }
                 }
@@ -602,7 +602,7 @@ EOF
 
                                 if [ -z "${mt_private_ip}" ]; then
                                    echo "Mount Target was not setup properly , clean up Kubernetes cluster"
-                                   sh ${WORKSPACE}/terraform/oke.delete.sh ${OCI_PROP_FILE} ${WORKSPACE}/terraform ${AVAILABILITY_DOMAIN}
+                                   bash ${WORKSPACE}/terraform/oke.delete.sh ${OCI_PROP_FILE} ${WORKSPACE}/terraform ${AVAILABILITY_DOMAIN}
                                    exit -1
                                 fi
                                 export NFS_SERVER=$mt_private_ip
