@@ -210,6 +210,14 @@ pipeline {
                 //
                 stage('GitHub Checkout') {
                     steps {
+                        sh '''
+                            if [ -f "${WORKSPACE}/terraform/terraform.tfstate" ]; then
+                                jq -e '[.resources[]? | select(.mode == "managed") | .instances[]?] | length == 0' "${WORKSPACE}/terraform/terraform.tfstate" > /dev/null || {
+                                    echo "Terraform resources remain; recover the previous run before clearing the workspace."
+                                    exit 1
+                                }
+                            fi
+                        '''
                         sh "sudo rm -rf ${WORKSPACE}/*"
                         sh "sudo rm -rf ${WORKSPACE}/.mvn"
                         checkout([$class: 'GitSCM', branches: [[name: "${GIT_COMMIT}"]],
@@ -502,7 +510,7 @@ EOF
 
                             if [ -z "${mt_private_ip}" ]; then
                                echo "Mount Target was not setup properly , clean up Kubernetes cluster"
-                               sh ${WORKSPACE}/terraform/oke.delete.sh ${OCI_PROP_FILE} ${WORKSPACE}/terraform
+                               bash ${WORKSPACE}/terraform/oke.delete.sh ${OCI_PROP_FILE} ${WORKSPACE}/terraform
                                exit -1
                             fi
                             export NFS_SERVER=$mt_private_ip

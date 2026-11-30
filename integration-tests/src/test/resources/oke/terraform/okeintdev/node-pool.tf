@@ -1,5 +1,5 @@
 /*
-# Copyright (c) 2024, Oracle and/or its affiliates.
+# Copyright (c) 2024, 2026, Oracle and/or its affiliates.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 */
 
@@ -25,6 +25,10 @@ data "oci_identity_availability_domain" "ad1" {
 
 
 resource "oci_containerengine_node_pool" "tfsample_node_pool" {
+  node_metadata = {
+    areLegacyImdsEndpointsDisabled = "true"
+  }
+
   #Required
   cluster_id         = oci_containerengine_cluster.tfsample_cluster.id
   compartment_id     = var.compartment_ocid

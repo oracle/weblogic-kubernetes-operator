@@ -1,4 +1,4 @@
-# Copyright (c) 2024 Oracle Corporation and/or its affiliates.
+# Copyright (c) 2024, 2026, Oracle and/or its affiliates.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl
 
 
@@ -93,7 +93,15 @@ locals {
 module "c1" {
 
   source  = "oracle-terraform-modules/oke/oci"
-  version = "5.3.0"
+  version = "5.4.2"
+
+  bastion_legacy_imds_endpoints_disabled  = true
+  operator_legacy_imds_endpoints_disabled = true
+  worker_legacy_imds_endpoints_disabled   = true
+  # Managed node pools use node metadata; the worker flag covers compute-based pools.
+  worker_node_metadata = {
+    areLegacyImdsEndpointsDisabled = "true"
+  }
 
   count = lookup(lookup(var.clusters, "c1"), "enabled") ? 1 : 0
 
