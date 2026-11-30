@@ -23,29 +23,29 @@
     <meta itemprop="description" content="This document describes domain failure retry processing in the Oracle WebLogic Server in Kubernetes environment.">
     <meta itemprop="datePublished" content="2022-10-10T08:14:51-05:00">
     <meta itemprop="dateModified" content="2022-10-10T08:14:51-05:00">
-    <meta itemprop="wordCount" content="994">
+    <meta itemprop="wordCount" content="1033">
     <title>Domain failure retry processing :: WebLogic Kubernetes Operator</title>
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/images/logo.png?1796009069" rel="icon" type="image/png">
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/auto-complete/auto-complete.min.css?1796009069" rel="stylesheet">
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/auto-complete/auto-complete.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search-lunr.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search.min.js?1796009069" defer></script>
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/images/logo.png?1796081467" rel="icon" type="image/png">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/auto-complete/auto-complete.min.css?1796081467" rel="stylesheet">
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/auto-complete/auto-complete.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search-lunr.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search.min.js?1796081467" defer></script>
     <script>
       window.relearn = window.relearn || {};
-      window.relearn.index_js_url="https://oracle.github.io/weblogic-kubernetes-operator/searchindex.en.js?1796009069";
+      window.relearn.index_js_url="https://oracle.github.io/weblogic-kubernetes-operator/searchindex.en.js?1796081467";
     </script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.stemmer.support.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.multi.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.en.min.js?1796009069" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.stemmer.support.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.multi.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.en.min.js?1796081467" defer></script>
     <script>
       window.relearn = window.relearn || {};
       window.relearn.contentLangs=['en'];
     </script>
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1796009069" rel="stylesheet" media="print" onload="this.media='all';this.onload=null;"><noscript><link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1796009069" rel="stylesheet"></noscript>
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/perfect-scrollbar/perfect-scrollbar.min.css?1796009069" rel="stylesheet">
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/theme.min.css?1796009069" rel="stylesheet">
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/format-html.min.css?1796009069" rel="stylesheet" id="R-format-style">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1796081467" rel="stylesheet" media="print" onload="this.media='all';this.onload=null;"><noscript><link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1796081467" rel="stylesheet"></noscript>
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/perfect-scrollbar/perfect-scrollbar.min.css?1796081467" rel="stylesheet">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/theme.min.css?1796081467" rel="stylesheet">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/format-html.min.css?1796081467" rel="stylesheet" id="R-format-style">
     <script>
       window.relearn = window.relearn || {};
       // configuration
@@ -287,8 +287,8 @@ Domain failure reasons
   </div>
 </details>
 <h3 id="retry-behavior">Retry behavior<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p>Domains that have failures with a severity of <code>Fatal</code> or <code>Warning</code> will not be retried. The domain status should contain a message indicating what action is needed to fix the failure condition.</p>
-<p>Domains failures with a severity of <code>Severe</code> will be retried as follows:</p>
+<p>The operator schedules automatic retries for failures with severity <code>Severe</code>. For <code>Fatal</code> and <code>Warning</code> failures,
+check the Domain status message for any  action needed.</p>
 <ul>
 <li>The operator calculates the next retry time based on the timestamp of the previous failure, so the next retry always occurs at the time that is the last failure timestamp plus a predefined retry interval.
 <ul>
@@ -305,6 +305,10 @@ A value of zero minutes will disable retries, which can be useful for accessing 
 </ul>
 </li>
 </ul>
+<p>WKO initially records <code>Internal</code> failures as <code>Severe</code>. When a later reconciliation verifies that the Domain has reached
+its current server goals, WKO can retain an earlier <code>Internal</code> failure as a <code>Warning</code>. WKO excludes that warning from
+automatic retry scheduling and retry-limit calculations. When no retryable failure remains, WKO clears
+<code>initialFailureTime</code> and <code>lastFailureTime</code>. A later unexpected failure starts as <code>Severe</code>.</p>
 <p>The following is an example of domain status showing a failure with pending retries. This Domain resource is configured to have a
 <code>failureRetryLimitMinutes</code> of 10 minutes. Note that the next retry is 120 seconds after the <code>Last Failure Time</code>,
 and the retry until time is 10 minutes after the <code>Initial Failure Time</code>.</p>
@@ -495,8 +499,8 @@ Initiating introspection
 </div>
       </div>
     </aside>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/perfect-scrollbar/perfect-scrollbar.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/theme.min.js?1796009069" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/perfect-scrollbar/perfect-scrollbar.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/theme.min.js?1796081467" defer></script>
     <div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
   </body>
 </html>

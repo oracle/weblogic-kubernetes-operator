@@ -23,29 +23,29 @@
     <meta itemprop="description" content="Monitor Domain and Cluster resources using operator-generated status conditions.">
     <meta itemprop="datePublished" content="2022-10-24T16:43:45-05:00">
     <meta itemprop="dateModified" content="2022-10-24T16:43:45-05:00">
-    <meta itemprop="wordCount" content="1659">
+    <meta itemprop="wordCount" content="1726">
     <title>Status conditions :: WebLogic Kubernetes Operator</title>
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/images/logo.png?1796009069" rel="icon" type="image/png">
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/auto-complete/auto-complete.min.css?1796009069" rel="stylesheet">
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/auto-complete/auto-complete.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search-lunr.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search.min.js?1796009069" defer></script>
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/images/logo.png?1796081467" rel="icon" type="image/png">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/auto-complete/auto-complete.min.css?1796081467" rel="stylesheet">
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/auto-complete/auto-complete.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search-lunr.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search.min.js?1796081467" defer></script>
     <script>
       window.relearn = window.relearn || {};
-      window.relearn.index_js_url="https://oracle.github.io/weblogic-kubernetes-operator/searchindex.en.js?1796009069";
+      window.relearn.index_js_url="https://oracle.github.io/weblogic-kubernetes-operator/searchindex.en.js?1796081467";
     </script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.stemmer.support.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.multi.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.en.min.js?1796009069" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.stemmer.support.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.multi.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.en.min.js?1796081467" defer></script>
     <script>
       window.relearn = window.relearn || {};
       window.relearn.contentLangs=['en'];
     </script>
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1796009069" rel="stylesheet" media="print" onload="this.media='all';this.onload=null;"><noscript><link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1796009069" rel="stylesheet"></noscript>
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/perfect-scrollbar/perfect-scrollbar.min.css?1796009069" rel="stylesheet">
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/theme.min.css?1796009069" rel="stylesheet">
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/format-html.min.css?1796009069" rel="stylesheet" id="R-format-style">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1796081467" rel="stylesheet" media="print" onload="this.media='all';this.onload=null;"><noscript><link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1796081467" rel="stylesheet"></noscript>
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/perfect-scrollbar/perfect-scrollbar.min.css?1796081467" rel="stylesheet">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/theme.min.css?1796081467" rel="stylesheet">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/format-html.min.css?1796081467" rel="stylesheet" id="R-format-style">
     <script>
       window.relearn = window.relearn || {};
       // configuration
@@ -306,8 +306,7 @@ severity
 <p>The following is a list of condition types for a Domain resource.</p>
 <h4 id="failed"><code>Failed</code><span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <ul>
-<li>The desired state of the Domain resource cannot be achieved due to failures encountered in
-processing the Domain resource.
+<li>A <code>Failed</code> condition reports a failure the operator encountered while processing the Domain resource.
 For information about how to diagnose failures, see 
 
 <a href="https://oracle.github.io/weblogic-kubernetes-operator/managing-domains/debugging/"
@@ -317,7 +316,15 @@ debugging
 </a>
 .</li>
 <li>The <code>status</code> attribute is always <code>True</code> for a <code>Failed</code> condition.
-The <code>Failed</code> condition is removed from the domain status when the underlying failure is resolved.</li>
+The operator removes the condition when it determines that the failure has resolved.
+See 
+
+<a href="#completed"
+   
+   >
+Completed
+</a>
+ for how WKO can retain an <code>Internal</code> warning.</li>
 <li>The <code>message</code> attribute contains an error message with details of the failure.</li>
 <li>The <code>reason</code> attribute is set to one of the reasons listed in 
 
@@ -370,7 +377,7 @@ domain failure severities
 Domain resource has been fully achieved.</li>
 <li>The <code>status</code> attribute is set to <code>True</code> when all of the following are true:
 <ul>
-<li>There are no <code>Failed</code> conditions, for example, no failures are detected.</li>
+<li>Any remaining <code>Failed</code> conditions have reason <code>Internal</code> and severity <code>Warning</code>.</li>
 <li>One of the following conditions are met:
 <ul>
 <li>All WebLogic Server pods that are expected to be running are <code>ready</code> at their target image or images,
@@ -384,6 +391,9 @@ Administration Server pod is running and ready.</li>
 </ul>
 </li>
 </ul>
+<p>WKO can retain an earlier <code>Internal</code> failure as a warning after it verifies that the current server goals have been reached.
+Review the Domain events and operator logs.
+Manual intervention may be needed if the error recurs or expected work remains incomplete.</p>
 <h4 id="available"><code>Available</code><span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <ul>
 <li>The <code>status</code> attribute is set to <code>True</code> when a sufficient number of pods are ready such that
@@ -479,13 +489,14 @@ rolling restart
 Cluster resource has been fully achieved.</li>
 <li>The <code>status</code> attribute is set to <code>True</code> when all of the following are true:
 <ul>
-<li>There are no <code>Failed</code> <code>domain.status.conditions</code>.</li>
+<li>The number of running servers satisfies the cluster&rsquo;s replica goal when servers are expected to run.</li>
 <li>No WebLogic Server pods are expected to be running, <em>or</em> all server pods in the cluster that are expected to be running are ready at their target
 image or images, <code>restartVersion</code>, and <code>introspectVersion</code></li>
 <li>There are no pending server shutdown requests.</li>
 </ul>
 </li>
 </ul>
+<p>Check the Domain&rsquo;s <code>status.conditions</code> separately for Domain failures and retained <code>Internal</code> warnings.</p>
 <h4 id="cluster-available"><code>Available</code><span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <ul>
 <li>The <code>status</code> attribute is set to <code>True</code> when a sufficient number of WebLogic Server pods are
@@ -655,8 +666,8 @@ operator-generated event types
 </div>
       </div>
     </aside>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/perfect-scrollbar/perfect-scrollbar.min.js?1796009069" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/theme.min.js?1796009069" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/perfect-scrollbar/perfect-scrollbar.min.js?1796081467" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/theme.min.js?1796081467" defer></script>
     <div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
   </body>
 </html>
