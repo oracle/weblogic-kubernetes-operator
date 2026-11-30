@@ -390,7 +390,11 @@ public class MakeRightDomainOperationImpl extends MakeRightOperationImpl<DomainP
 
     @Override
     public Result onSuccess(Packet packet, KubernetesApiResponse<DomainResource> callResponse) {
-      DomainPresenceInfo.fromPacket(packet).ifPresent(info -> updateCache(info, callResponse.getObject()));
+      DomainResource domain = callResponse.getObject();
+      DomainPresenceInfo.fromPacket(packet).ifPresent(info -> updateCache(info, domain));
+      if (domain != null) {
+        packet.put(ProcessingConstants.MAKE_RIGHT_DOMAIN_GENERATION, domain.getMetadata().getGeneration());
+      }
       return doNext(packet);
     }
 

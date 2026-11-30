@@ -1,4 +1,4 @@
-// Copyright (c) 2018, 2024, Oracle and/or its affiliates.
+// Copyright (c) 2018, 2026, Oracle and/or its affiliates.
 // Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 
 package oracle.kubernetes.operator;
@@ -47,6 +47,7 @@ public interface ProcessingConstants {
 
   /** Key to an object of type MakeRightDomainOperation. */
   String MAKE_RIGHT_DOMAIN_OPERATION = "makeRightOp";
+  String MAKE_RIGHT_DOMAIN_GENERATION = "makeRightDomainGeneration";
 
   /** Field selectors to filter the events the operator will watch. */
   String READINESS_PROBE_FAILURE_EVENT_FILTER =

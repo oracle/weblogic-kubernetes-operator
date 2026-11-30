@@ -218,10 +218,14 @@ getDomainValue() {
   #   - if get fails, and global EXPECTED_STATE is "Completed", then echo an Error and exit script non-zero
   #   - example: getDomainValue DOM_VERSION '.spec.introspectVersion'
   local __retvar=$1
-  local ljpath="{$2}"
+  local format=${3:-jsonpath}
+  local ljpath=$2
+  if [ "$format" = jsonpath ]; then
+    ljpath="{$2}"
+  fi
   local attvalue
   set +e
-  attvalue=$(${KUBERNETES_CLI} -n ${DOMAIN_NAMESPACE} get ${DOMAIN_RTYPE} ${DOMAIN_UID} -o=jsonpath="$ljpath" 2>&1)
+  attvalue=$(${KUBERNETES_CLI} -n ${DOMAIN_NAMESPACE} get ${DOMAIN_RTYPE} ${DOMAIN_UID} -o="$format=$ljpath" 2>&1)
   if [ $? -ne 0 ]; then
     if [ "$EXPECTED_STATE" = "Completed" ]; then
       trace "Error: Could not obtain '$ljpath' from ${DOMAIN_RTYPE} '${DOMAIN_UID}' in namespace '${DOMAIN_NAMESPACE}'. Is your domain resource deployed? Err='$attvalue'"
@@ -305,6 +309,9 @@ getDomainInfo() {
   getDomainAIImages domain_info_goal_aiimages_current
   getDomainValue    domain_info_api_version            ".apiVersion"
   getDomainValue    domain_info_condition_failed_str   ".status.conditions[?(@.type==\"Failed\")]" # has full failure messages, if any
+  getDomainValue    domain_info_blocking_failure_str \
+    '{{range .status.conditions}}{{if eq .type "Failed"}}{{if not (and (eq .reason "Internal") (eq .severity "Warning"))}}{{printf "%v\n" .}}{{end}}{{end}}{{end}}' \
+    go-template
   getDomainValue    domain_info_observed_generation    ".status.observedGeneration"
   getDomainValue    domain_info_condition_completed    ".status.conditions[?(@.type==\"Completed\")].status" # "True" when complete
 
@@ -566,9 +573,9 @@ main() {
     #
     # Exit 1 if domain resource is reporting a failure and "IGNORE_FAILURES" is "false" (the default)
     #
-    if [[ "$IGNORE_FAILURES" == "false" && -n "${domain_info_condition_failed_str:-}" ]]; then
+    if [[ "$IGNORE_FAILURES" == "false" && -n "${domain_info_blocking_failure_str:-}" ]]; then
       echo
-      trace "Error: The domain resource has a failure condition: '${domain_info_condition_failed_str}'. If you want this script to ignore failure conditions and keep trying regardless, then specify '-i' on the commmand line."
+      trace "Error: The domain resource has a failure condition: '${domain_info_blocking_failure_str}'. If you want this script to ignore failure conditions and keep trying regardless, then specify '-i' on the commmand line."
       exit 1
     fi
 
