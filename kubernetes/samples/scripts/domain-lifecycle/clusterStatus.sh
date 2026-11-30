@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright (c) 2021, 2023, Oracle and/or its affiliates.
+# Copyright (c) 2021, 2026, Oracle and/or its affiliates.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 
 set -eu
@@ -34,7 +34,7 @@ Status and Available columns:
   it can be True even for Failed domains.
 
   The status column is a calculated value:
-    When domain.status.conditions.Failed is True 
+    When the Domain has a blocking Failed condition
       Set to 'Failed'
       Notes: - Failed is reported when there is a problem anywhere in the domain
              - Use '$kcli get -n name-space domain domain-name -o yaml' to check for errors
@@ -201,7 +201,7 @@ clusterStatus() {
 
       __jp+='{" ~G"}{.metadata.generation}'
       __jp+='{" ~O"}{.status.observedGeneration}'
-      __jp+='{" ~F"}{.status.conditions[?(@.type=="Failed")].status}'
+      __jp+='{" ~F"}{range .status.conditions[?(@.type=="Failed")]}{.status}{":"}{.reason}{":"}{.severity}{","}{end}'
       if [ -z "$__cluster_name" ]; then
         __jp+='{range .status.clusters[*]}'
       else
@@ -228,7 +228,8 @@ clusterStatus() {
       $__kubernetes_cli -n "$__ns_cur" get domains.v9.weblogic.oracle "$__name_cur" -o=jsonpath="$__jp" \
         | sed 's/~G /~GunknownGen /g' \
         | sed 's/~O /~OunknownOGen /g' \
-        | sed 's/~F /~FNotSet /g' \
+        | sed -e 's/True:Internal:Warning,//g' -e 's/~F[^ ]*True:[^ ]*/~FTrue/' \
+              -e 's/~F[^ ]*False:[^ ]*/~FFalse/' -e 's/~F /~FNotSet /g' \
         | sed 's/~C /~CNotSet /g' \
         | sed 's/~A /~ANotSet /g' \
         | sed 's/~[A-Z]//g' \
