@@ -77,14 +77,17 @@ import static oracle.kubernetes.common.logging.MessageKeys.POD_UNSCHEDULABLE_MES
 import static oracle.kubernetes.operator.ClusterResourceStatusUpdater.createClusterResourceStatusUpdaterStep;
 import static oracle.kubernetes.operator.KubernetesConstants.HTTP_NOT_FOUND;
 import static oracle.kubernetes.operator.KubernetesConstants.MINIMUM_CLUSTER_COUNT;
+import static oracle.kubernetes.operator.KubernetesConstants.WLS_CONTAINER_NAME;
 import static oracle.kubernetes.operator.LabelConstants.CLUSTERNAME_LABEL;
 import static oracle.kubernetes.operator.LabelConstants.CLUSTERRESTARTVERSION_LABEL;
 import static oracle.kubernetes.operator.LabelConstants.DOMAINRESTARTVERSION_LABEL;
 import static oracle.kubernetes.operator.LabelConstants.DOMAINUID_LABEL;
+import static oracle.kubernetes.operator.LabelConstants.INTROSPECTION_STATE_LABEL;
 import static oracle.kubernetes.operator.LabelConstants.SERVERRESTARTVERSION_LABEL;
 import static oracle.kubernetes.operator.LabelConstants.TO_BE_ROLLED_LABEL;
 import static oracle.kubernetes.operator.MIINonDynamicChangesMethod.COMMIT_UPDATE_ONLY;
 import static oracle.kubernetes.operator.ProcessingConstants.DOMAIN_TOPOLOGY;
+import static oracle.kubernetes.operator.ProcessingConstants.MAKE_RIGHT_DOMAIN_GENERATION;
 import static oracle.kubernetes.operator.ProcessingConstants.MII_DYNAMIC_UPDATE;
 import static oracle.kubernetes.operator.ProcessingConstants.MII_DYNAMIC_UPDATE_RESTART_REQUIRED;
 import static oracle.kubernetes.operator.ProcessingConstants.MII_DYNAMIC_UPDATE_SUCCESS;
@@ -110,6 +113,7 @@ import static oracle.kubernetes.weblogic.domain.model.DomainFailureReason.REPLIC
 import static oracle.kubernetes.weblogic.domain.model.DomainFailureReason.SERVER_POD;
 import static oracle.kubernetes.weblogic.domain.model.DomainFailureReason.TOPOLOGY_MISMATCH;
 import static oracle.kubernetes.weblogic.domain.model.DomainFailureSeverity.SEVERE;
+import static oracle.kubernetes.weblogic.domain.model.DomainFailureSeverity.WARNING;
 
 /**
  * Updates for status of Domain. This class has two modes: 1) Watching for Pod state changes by
@@ -760,7 +764,7 @@ public class DomainStatusUpdater {
           DomainPresenceInfo info = (DomainPresenceInfo) packet.get(ProcessingConstants.DOMAIN_PRESENCE_INFO);
           updateStatusDetails(status, info);
           setStatusConditions(status);
-          if (endOfProcessing && !status.hasConditionWithType(FAILED)) {
+          if (endOfProcessing && !hasBlockingFailure(status)) {
             status.clearFailureTimes();
           }
         }
@@ -830,6 +834,46 @@ public class DomainStatusUpdater {
         if (miiNondynamicRestartRequired() && isCommitUpdateOnly()) {
           setOnlineUpdateNeedRestartCondition(status);
         }
+        retainInternalWarnings(status, newConditions);
+      }
+
+      private void retainInternalWarnings(DomainStatus status, Conditions current) {
+        List<DomainCondition> internalFailures = status.getConditions().stream()
+            .filter(c -> c.hasType(FAILED) && c.getReason() == INTERNAL && c.getSeverity() == SEVERE)
+            .toList();
+        Long reconciledGeneration = packet.getValue(MAKE_RIGHT_DOMAIN_GENERATION);
+        if (internalFailures.isEmpty() || !endOfProcessing || !isMakeRight || reconciledGeneration == null
+            || !reconciledGeneration.equals(getDomain().getMetadata().getGeneration())
+            || !status.lacksConditionWith(c -> c.hasType(FAILED) && c.getReason() != INTERNAL)
+            || status.hasConditionWithType(CONFIG_CHANGES_PENDING_RESTART)
+            || !current.hasVerifiedServerGoals()) {
+          return;
+        }
+
+        for (DomainCondition condition : internalFailures) {
+          status.removeCondition(condition);
+          condition.setSeverity(WARNING);
+          status.addCondition(condition);
+        }
+        if (!hasBlockingFailure(status)) {
+          status.addCondition(new DomainCondition(COMPLETED).withStatus(true));
+        }
+      }
+
+      private boolean hasBlockingFailure(DomainStatus status) {
+        return !status.lacksConditionWith(c -> c.hasType(FAILED)
+            && (c.getReason() != INTERNAL || c.getSeverity() != WARNING));
+      }
+
+      private boolean hasCurrentServerImageAndIntrospectVersion(String serverName) {
+        V1Pod pod = getInfo().getServerPod(serverName);
+        EffectiveServerSpec expected = getExpectedServerSpec(serverName);
+        return pod != null && expected != null && pod.getSpec() != null && !PodHelper.isDeleting(pod)
+            && Objects.equals(getDomain().getSpec().getIntrospectVersion(),
+                getServerPodLabels(serverName).get(INTROSPECTION_STATE_LABEL))
+            && pod.getSpec().getContainers().stream().anyMatch(container ->
+                WLS_CONTAINER_NAME.equals(container.getName())
+                && Objects.equals(expected.getImage(), container.getImage()));
       }
 
       private String getPodNotRunningMessage() {
@@ -858,7 +902,8 @@ public class DomainStatusUpdater {
         public Conditions(DomainStatus status) {
           this.status = status != null ? status : new DomainStatus();
           this.clusterChecks = createClusterChecks();
-          boolean isCompleted = isProcessingCompleted() && !this.status.hasConditionWithType(FAILED);
+          boolean isCompleted = isProcessingCompleted() && !hasBlockingFailure(this.status)
+              && (!this.status.hasConditionWithType(FAILED) || hasVerifiedServerGoals());
           conditionList.add(new DomainCondition(COMPLETED).withStatus(isCompleted));
           conditionList.add(createAvailableCondition());
           if (allIntendedServersReady()) {
@@ -918,6 +963,17 @@ public class DomainStatusUpdater {
 
         private boolean isProcessingCompleted() {
           return isDomainWithNeverStartPolicy() || (!haveTooManyReplicas() && allIntendedServersReady());
+        }
+
+        private boolean hasVerifiedServerGoals() {
+          if (isDomainWithNeverStartPolicy()) {
+            return getInfo().getServerPods().findAny().isEmpty();
+          }
+          return getInfo().getServerStartupInfo() != null && !expectedRunningServers.isEmpty()
+              && isProcessingCompleted()
+              && Arrays.stream(clusterChecks).allMatch(ClusterCheck::isProcessingCompleted)
+              && expectedRunningServers.stream()
+                  .allMatch(StatusUpdateContext.this::hasCurrentServerImageAndIntrospectVersion);
         }
 
         private boolean isDomainWithNeverStartPolicy() {

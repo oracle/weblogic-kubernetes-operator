@@ -66,9 +66,9 @@ Status:
 
 ### Retry behavior
 
-Domains that have failures with a severity of `Fatal` or `Warning` will not be retried. The domain status should contain a message indicating what action is needed to fix the failure condition.
+The operator schedules automatic retries for failures with severity `Severe`. For `Fatal` and `Warning` failures,
+check the Domain status message for any  action needed.
 
-Domains failures with a severity of `Severe` will be retried as follows:
 - The operator calculates the next retry time based on the timestamp of the previous failure, so the next retry always occurs at the time that is the last failure timestamp plus a predefined retry interval.
   - The timestamp of the previous failure can be found in the `lastFailureTime` field in the domain status.
   - The retry interval is specified in the `failureRetryIntervalSeconds` field in the Domain spec. It has a default
@@ -77,6 +77,11 @@ Domains failures with a severity of `Severe` will be retried as follows:
     - The timestamp of the initial failure can be found in the `initialFailureTime` field the domain status.
     - The retry interval is specified in the `failureRetryLimitMinutes` field in the Domain spec. It has a default value of 1440 minutes (24 hours).
       A value of zero minutes will disable retries, which can be useful for accessing log files for debugging purposes.
+
+WKO initially records `Internal` failures as `Severe`. When a later reconciliation verifies that the Domain has reached
+its current server goals, WKO can retain an earlier `Internal` failure as a `Warning`. WKO excludes that warning from
+automatic retry scheduling and retry-limit calculations. When no retryable failure remains, WKO clears
+`initialFailureTime` and `lastFailureTime`. A later unexpected failure starts as `Severe`.
 
 The following is an example of domain status showing a failure with pending retries. This Domain resource is configured to have a
 `failureRetryLimitMinutes` of 10 minutes. Note that the next retry is 120 seconds after the `Last Failure Time`,

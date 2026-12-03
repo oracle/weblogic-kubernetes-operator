@@ -84,11 +84,11 @@ The following is a list of condition types for a Domain resource.
 
 #### `Failed`
 
-- The desired state of the Domain resource cannot be achieved due to failures encountered in
-  processing the Domain resource.
-For information about how to diagnose failures, see [debugging]({{% relref "managing-domains/debugging.md" %}}).
+- A `Failed` condition reports a failure the operator encountered while processing the Domain resource.
+  For information about how to diagnose failures, see [debugging]({{% relref "managing-domains/debugging.md" %}}).
 - The `status` attribute is always `True` for a `Failed` condition.
-  The `Failed` condition is removed from the domain status when the underlying failure is resolved.
+  The operator removes the condition when it determines that the failure has resolved.
+  See [Completed](#completed) for how WKO can retain an `Internal` warning.
 - The `message` attribute contains an error message with details of the failure.
 - The `reason` attribute is set to one of the reasons listed in [domain failure reasons]({{% relref "managing-domains/domain-lifecycle/retry#domain-failure-reasons" %}}).
 - The `severity` attribute is set to one of the severity levels listed in [domain failure severities]({{% relref "managing-domains/domain-lifecycle/retry#domain-failure-severities" %}}).
@@ -120,7 +120,7 @@ Status:
 - The `status` attribute of a `Completed` condition indicates whether the desired state of the
   Domain resource has been fully achieved.
 - The `status` attribute is set to `True` when all of the following are true:
-  * There are no `Failed` conditions, for example, no failures are detected.
+  * Any remaining `Failed` conditions have reason `Internal` and severity `Warning`.
   * One of the following conditions are met:
     * All WebLogic Server pods that are expected to be running are `ready` at their target image or images,
       `restartVersion`, and `introspectVersion`.
@@ -128,6 +128,10 @@ Status:
     * The domain is configured to have a `spec.serverStartPolicy` value of `AdminOnly` and the
       Administration Server pod is running and ready.
   * There are no pending server shutdown requests.
+
+WKO can retain an earlier `Internal` failure as a warning after it verifies that the current server goals have been reached.
+Review the Domain events and operator logs.
+Manual intervention may be needed if the error recurs or expected work remains incomplete.
 
 #### `Available`
 - The `status` attribute is set to `True` when a sufficient number of pods are ready such that
@@ -189,10 +193,12 @@ The following is a list of condition types for a Cluster resource.
 - The `status` attribute of a `Completed` condition indicates whether the desired state of the
   Cluster resource has been fully achieved.
 - The `status` attribute is set to `True` when all of the following are true:
-  * There are no `Failed` `domain.status.conditions`.
+  * The number of running servers satisfies the cluster's replica goal when servers are expected to run.
   * No WebLogic Server pods are expected to be running, _or_ all server pods in the cluster that are expected to be running are ready at their target
     image or images, `restartVersion`, and `introspectVersion`
   * There are no pending server shutdown requests.
+
+Check the Domain's `status.conditions` separately for Domain failures and retained `Internal` warnings.
 
 #### `Available` {id="cluster-available"}
 - The `status` attribute is set to `True` when a sufficient number of WebLogic Server pods are

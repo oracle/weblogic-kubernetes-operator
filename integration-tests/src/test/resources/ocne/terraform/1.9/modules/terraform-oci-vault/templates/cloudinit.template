@@ -1,4 +1,6 @@
 #cloud-config
+# Copyright (c) 2024, 2026, Oracle and/or its affiliates.
+# Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 write_files:
  - content: |
      [Unit]
@@ -113,7 +115,8 @@ write_files:
 runcmd:
   - sed -i "s/HN/$(hostname)/" /etc/vault.d/cert.csr
   - sed -i "s/LBIP/${lb_ip}/" /etc/vault.d/cert.csr
-  - sed -i "s/PIP/$(curl -Ls http://169.254.169.254/opc/v1/vnics | jq '.[0].privateIp')/" /etc/vault.d/cert.csr
+  - >-
+    sed -i "s/PIP/$(curl -fsS -H 'Authorization: Bearer Oracle' http://169.254.169.254/opc/v2/vnics | jq '.[0].privateIp')/" /etc/vault.d/cert.csr
   - openssl req -new -newkey rsa:2048 -days 3650 -nodes -x509 -subj "/C=US/ST=California/L=Redwood City/O=Oracle America CA" -keyout /etc/vault.d/cert.key -out /etc/vault.d/cert.pem -extensions v3_req -config /etc/vault.d/cert.csr
   - [sh, -c, "HTTPS_PROXY=${proxy} curl --silent --remote-name https://releases.hashicorp.com/vault/${vault_version}/vault_${vault_version}_linux_amd64.zip"]
   - unzip vault_${vault_version}_linux_amd64.zip

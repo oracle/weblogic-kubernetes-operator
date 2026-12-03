@@ -1,7 +1,11 @@
-# Copyright (c) 2024 Oracle Corporation and/or affiliates.  All rights reserved.
+# Copyright (c) 2024, 2026, Oracle and/or its affiliates.  All rights reserved.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl
 
 resource "oci_core_instance" "instance" {
+  instance_options {
+    are_legacy_imds_endpoints_disabled = true
+  }
+
   count               = var.instance_count
   availability_domain = var.availability_domain_id
   compartment_id      = var.compartment_id

@@ -1,5 +1,5 @@
 /*
-# Copyright (c) 2020, 2021, Oracle and/or its affiliates.
+# Copyright (c) 2020, 2026, Oracle and/or its affiliates.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 */
 variable "cluster_kubernetes_version" {
@@ -114,6 +114,10 @@ resource "oci_containerengine_cluster" "tfsample_cluster2" {
 }
 
 resource "oci_containerengine_node_pool" "tfsample_node_pool1" {
+  node_metadata = {
+    areLegacyImdsEndpointsDisabled = "true"
+  }
+
   #Required
   cluster_id         = oci_containerengine_cluster.tfsample_cluster1.id
   compartment_id     = var.compartment_ocid
@@ -131,6 +135,10 @@ resource "oci_containerengine_node_pool" "tfsample_node_pool1" {
 }
 
 resource "oci_containerengine_node_pool" "tfsample_node_pool2" {
+  node_metadata = {
+    areLegacyImdsEndpointsDisabled = "true"
+  }
+
   #Required
   cluster_id         = oci_containerengine_cluster.tfsample_cluster2.id
   compartment_id     = var.compartment_ocid

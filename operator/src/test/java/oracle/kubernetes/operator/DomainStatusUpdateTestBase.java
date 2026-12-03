@@ -88,6 +88,7 @@ import static oracle.kubernetes.operator.EventMatcher.hasEvent;
 import static oracle.kubernetes.operator.EventTestUtils.getLocalizedString;
 import static oracle.kubernetes.operator.LabelConstants.CLUSTERNAME_LABEL;
 import static oracle.kubernetes.operator.ProcessingConstants.DOMAIN_TOPOLOGY;
+import static oracle.kubernetes.operator.ProcessingConstants.MAKE_RIGHT_DOMAIN_GENERATION;
 import static oracle.kubernetes.operator.ProcessingConstants.MAKE_RIGHT_DOMAIN_OPERATION;
 import static oracle.kubernetes.operator.ProcessingConstants.MII_DYNAMIC_UPDATE;
 import static oracle.kubernetes.operator.ProcessingConstants.MII_DYNAMIC_UPDATE_RESTART_REQUIRED;
@@ -109,7 +110,12 @@ import static oracle.kubernetes.weblogic.domain.model.DomainConditionType.COMPLE
 import static oracle.kubernetes.weblogic.domain.model.DomainConditionType.CONFIG_CHANGES_PENDING_RESTART;
 import static oracle.kubernetes.weblogic.domain.model.DomainConditionType.FAILED;
 import static oracle.kubernetes.weblogic.domain.model.DomainConditionType.ROLLING;
+import static oracle.kubernetes.weblogic.domain.model.DomainFailureReason.ABORTED;
+import static oracle.kubernetes.weblogic.domain.model.DomainFailureReason.INTERNAL;
+import static oracle.kubernetes.weblogic.domain.model.DomainFailureReason.REPLICAS_TOO_HIGH;
 import static oracle.kubernetes.weblogic.domain.model.DomainFailureReason.SERVER_POD;
+import static oracle.kubernetes.weblogic.domain.model.DomainFailureSeverity.SEVERE;
+import static oracle.kubernetes.weblogic.domain.model.DomainFailureSeverity.WARNING;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.Matchers.containsInRelativeOrder;
 import static org.hamcrest.Matchers.equalTo;
@@ -213,6 +219,60 @@ abstract class DomainStatusUpdateTestBase {
                 .withPodPhase("Running")
                 .withPodReady("True")
                 .withHealth(overallHealth("health2"))));
+  }
+
+  @Test
+  void verifiedMakeRightRetainsInternalWarningAndEndsRetry() {
+    prepareMakeRightWithInternalFailure();
+
+    updateDomainStatusInEndOfProcessing();
+
+    DomainResource updated = getRecordedDomain();
+    assertThat(updated, hasCondition(COMPLETED).withStatus(TRUE));
+    assertThat(updated, hasCondition(FAILED).withReason(INTERNAL).withMessageContaining("Earlier exception"));
+    assertThat(updated.hasRetryableFailure(), is(false));
+    assertThat(updated.shouldRetry(), is(false));
+
+    SystemClockTestSupport.increment(60 * domain.getFailureRetryLimitMinutes() + 60);
+    testSupport.runSteps(DomainStatusUpdater.createInternalFailureSteps(
+        new IllegalStateException("Another exception")));
+
+    assertThat(getRecordedDomain(), hasCondition(COMPLETED).withStatus(FALSE));
+    assertThat(getRecordedDomain().hasRetryableFailure(), is(true));
+    assertThat(getRecordedDomain(), not(hasCondition(FAILED).withReason(ABORTED)));
+  }
+
+  @Test
+  void readyServersAtThePreviousImageKeepInternalFailureRetryable() {
+    prepareMakeRightWithInternalFailure();
+    getPod("server1").getSpec().getContainers().get(0).setImage("previousImage:0");
+
+    updateDomainStatusInEndOfProcessing();
+
+    assertThat(getRecordedDomain(), hasCondition(COMPLETED).withStatus(FALSE));
+    assertThat(getRecordedDomain().hasRetryableFailure(), is(true));
+  }
+
+  @Test
+  void internalWarningDoesNotExemptAnotherFailureReason() {
+    DomainCondition internal = new DomainCondition(FAILED).withReason(INTERNAL).withMessage("Earlier exception");
+    internal.setSeverity(WARNING);
+    domain.getStatus().addCondition(internal);
+    domain.getStatus().addCondition(new DomainCondition(FAILED).withReason(REPLICAS_TOO_HIGH));
+
+    updateDomainStatus();
+
+    assertThat(getRecordedDomain(), hasCondition(COMPLETED).withStatus(FALSE));
+  }
+
+  private void prepareMakeRightWithInternalFailure() {
+    DomainCondition internal = new DomainCondition(FAILED).withReason(INTERNAL).withMessage("Earlier exception");
+    domain.getStatus().addCondition(internal);
+    assertThat(internal.getSeverity(), is(SEVERE));
+    info.getServerPods().forEach(pod -> pod.getSpec().getContainers().get(0)
+        .setName(KubernetesConstants.WLS_CONTAINER_NAME));
+    testSupport.getPacket().put(MAKE_RIGHT_DOMAIN_OPERATION, createDummyMakeRightOperation());
+    testSupport.getPacket().put(MAKE_RIGHT_DOMAIN_GENERATION, domain.getMetadata().getGeneration());
   }
 
   private void updateDomainStatus() {
