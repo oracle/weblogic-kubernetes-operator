@@ -34,6 +34,7 @@ import io.kubernetes.client.openapi.models.V1PodStatus;
 import oracle.kubernetes.operator.helpers.DomainPresenceInfo;
 import oracle.kubernetes.operator.helpers.EventHelper;
 import oracle.kubernetes.operator.helpers.KubernetesTestSupport;
+import oracle.kubernetes.operator.helpers.LegalNames;
 import oracle.kubernetes.operator.helpers.RetryStrategyStub;
 import oracle.kubernetes.operator.logging.LoggingFacade;
 import oracle.kubernetes.operator.logging.LoggingFactory;
@@ -67,6 +68,8 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static com.meterware.simplestub.Stub.createStrictStub;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
@@ -74,6 +77,8 @@ import static java.net.HttpURLConnection.HTTP_UNAVAILABLE;
 import static oracle.kubernetes.common.logging.MessageKeys.CLUSTER_NOT_READY;
 import static oracle.kubernetes.common.logging.MessageKeys.NON_CLUSTERED_SERVERS_NOT_READY;
 import static oracle.kubernetes.common.logging.MessageKeys.NO_APPLICATION_SERVERS_READY;
+import static oracle.kubernetes.common.logging.MessageKeys.PODS_NOT_READY;
+import static oracle.kubernetes.common.logging.MessageKeys.PODS_NOT_RUNNING;
 import static oracle.kubernetes.common.logging.MessageKeys.SERVER_POD_EVENT_ERROR;
 import static oracle.kubernetes.operator.DomainProcessorTestSetup.NS;
 import static oracle.kubernetes.operator.DomainProcessorTestSetup.UID;
@@ -87,6 +92,10 @@ import static oracle.kubernetes.operator.EventConstants.DOMAIN_ROLL_COMPLETED_EV
 import static oracle.kubernetes.operator.EventMatcher.hasEvent;
 import static oracle.kubernetes.operator.EventTestUtils.getLocalizedString;
 import static oracle.kubernetes.operator.LabelConstants.CLUSTERNAME_LABEL;
+import static oracle.kubernetes.operator.LabelConstants.CLUSTERRESTARTVERSION_LABEL;
+import static oracle.kubernetes.operator.LabelConstants.DOMAINRESTARTVERSION_LABEL;
+import static oracle.kubernetes.operator.LabelConstants.SERVERNAME_LABEL;
+import static oracle.kubernetes.operator.LabelConstants.SERVERRESTARTVERSION_LABEL;
 import static oracle.kubernetes.operator.ProcessingConstants.DOMAIN_TOPOLOGY;
 import static oracle.kubernetes.operator.ProcessingConstants.MAKE_RIGHT_DOMAIN_GENERATION;
 import static oracle.kubernetes.operator.ProcessingConstants.MAKE_RIGHT_DOMAIN_OPERATION;
@@ -624,6 +633,106 @@ abstract class DomainStatusUpdateTestBase {
     assertThat(getRecordedDomain().getStatus().isRolling(), is(false));
   }
 
+  @ParameterizedTest(name = "domain={0}, cluster={1}, admin={2}, managed={3}")
+  @CsvSource(nullValues = "unset", value = {
+      "unset, unset, unset, unset",
+      "unset, unset, unset, managed-v2",
+      "unset, unset, admin-v2, unset",
+      "unset, unset, admin-v2, managed-v2",
+      "unset, cluster-v2, unset, unset",
+      "unset, cluster-v2, unset, managed-v2",
+      "unset, cluster-v2, admin-v2, unset",
+      "unset, cluster-v2, admin-v2, managed-v2",
+      "domain-v2, unset, unset, unset",
+      "domain-v2, unset, unset, managed-v2",
+      "domain-v2, unset, admin-v2, unset",
+      "domain-v2, unset, admin-v2, managed-v2",
+      "domain-v2, cluster-v2, unset, unset",
+      "domain-v2, cluster-v2, unset, managed-v2",
+      "domain-v2, cluster-v2, admin-v2, unset",
+      "domain-v2, cluster-v2, admin-v2, managed-v2"
+  })
+  void whenReadyPodsMatchConfiguredRestartVersions_finishRolling(
+      String domainVersion, String clusterVersion, String adminVersion, String managedVersion) {
+    configureRollWithRestartVersions(domainVersion, clusterVersion, adminVersion, managedVersion);
+
+    updateDomainStatus();
+
+    assertRollCompleted();
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      ADMIN + ", " + DOMAINRESTARTVERSION_LABEL + ", True",
+      ADMIN + ", " + SERVERRESTARTVERSION_LABEL + ", True",
+      "ms1, " + DOMAINRESTARTVERSION_LABEL + ", False",
+      "ms1, " + CLUSTERRESTARTVERSION_LABEL + ", False",
+      "ms1, " + SERVERRESTARTVERSION_LABEL + ", False",
+      "standalone, " + DOMAINRESTARTVERSION_LABEL + ", True",
+      "standalone, " + SERVERRESTARTVERSION_LABEL + ", True"
+  })
+  void whenReadyPodHasStaleOrMissingRestartVersion_waitUntilItMatches(
+      String serverName, String label, String expectedClusterCompleted) {
+    configureRollWithRestartVersions("domain-v2", "cluster-v2", "admin-v2", "managed-v2");
+    Map<String, String> labels = getPod(serverName).getMetadata().getLabels();
+    String expectedVersion = labels.put(label, "stale");
+
+    updateDomainStatus();
+
+    assertRollInProgress(expectedClusterCompleted);
+
+    labels.remove(label);
+    updateDomainStatus();
+
+    assertRollInProgress(expectedClusterCompleted);
+
+    labels.put(label, expectedVersion);
+    updateDomainStatus();
+
+    assertRollCompleted();
+  }
+
+  private void configureRollWithRestartVersions(
+      String domainVersion, String clusterVersion, String adminVersion, String managedVersion) {
+    configureDomain().withRestartVersion(domainVersion).configureAdminServer().withRestartVersion(adminVersion);
+    configureDomain().configureCluster(info, CLUSTER).withReplicas(2).withRestartVersion(clusterVersion);
+    configureDomain().configureServer("ms1").withRestartVersion(managedVersion);
+    configureDomain().configureServer("standalone").withRestartVersion(managedVersion);
+    info.getReferencedClusters().forEach(testSupport::defineResources);
+    defineScenario().withCluster(CLUSTER, "ms1", "ms2").withServers("standalone").build();
+    domain.getOrCreateStatus().addCondition(new DomainCondition(ROLLING));
+
+    for (String serverName : List.of(ADMIN, "ms1", "ms2", "standalone")) {
+      addRestartVersionLabel(serverName, DOMAINRESTARTVERSION_LABEL, domainVersion);
+    }
+    addRestartVersionLabel(ADMIN, SERVERRESTARTVERSION_LABEL, adminVersion);
+    addRestartVersionLabel("ms1", CLUSTERRESTARTVERSION_LABEL, clusterVersion);
+    addRestartVersionLabel("ms2", CLUSTERRESTARTVERSION_LABEL, clusterVersion);
+    addRestartVersionLabel("ms1", SERVERRESTARTVERSION_LABEL, managedVersion);
+    addRestartVersionLabel("standalone", SERVERRESTARTVERSION_LABEL, managedVersion);
+  }
+
+  private void addRestartVersionLabel(String serverName, String label, String version) {
+    if (version != null) {
+      getPod(serverName).getMetadata().putLabelsItem(label, version);
+    }
+  }
+
+  private void assertRollInProgress(String expectedClusterCompleted) {
+    assertThat(getRecordedDomain(), hasCondition(ROLLING).withStatus(TRUE));
+    assertThat(getRecordedDomain(), hasCondition(COMPLETED).withStatus(FALSE));
+    assertThat(getClusterConditions(),
+        hasItems(new ClusterCondition(ClusterConditionType.COMPLETED).withStatus(expectedClusterCompleted)));
+    assertThat(testSupport, not(hasEvent(DOMAIN_ROLL_COMPLETED_EVENT)));
+  }
+
+  private void assertRollCompleted() {
+    assertThat(getRecordedDomain(), not(hasCondition(ROLLING)));
+    assertThat(getRecordedDomain(), hasCondition(COMPLETED).withStatus(TRUE));
+    assertThat(getClusterConditions(), hasItems(new ClusterCondition(ClusterConditionType.COMPLETED).withStatus(TRUE)));
+    assertThat(testSupport, hasEvent(DOMAIN_ROLL_COMPLETED_EVENT));
+  }
+
   @Test
   void whenAnyServerLacksReadyState_establishCompletedConditionFalse() {
     defineScenario().withCluster("cluster1", "ms1", "ms2", "ms3").build();
@@ -1067,6 +1176,47 @@ abstract class DomainStatusUpdateTestBase {
 
     assertThat(getRecordedDomain(),
         hasStatusForServer("server2").withPodReady("False").withPodPhase("Running"));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      ADMIN + ", Pending, 20",
+      ADMIN + ", Running, 20",
+      "ms1, Pending, 20",
+      "ms1, Running, 20",
+      "ms2, Pending, 50",
+      "ms2, Running, 50",
+      "standalone, Pending, 20",
+      "standalone, Running, 20",
+      "standalone-default, Pending, 100",
+      "standalone-default, Running, 100"
+  })
+  void whenPodHasEffectiveWaitTime_reportFailureAtItsDeadline(String serverName, String phase, int waitSeconds) {
+    DomainConfigurator config = configureDomain().withMaximumReadyWaitTimeSeconds(100L)
+        .withMaximumPendingWaitTimeSeconds(100L);
+    config.configureCluster(info, CLUSTER).withReplicas(2)
+        .withMaximumReadyWaitTimeSeconds(50).withMaximumPendingWaitTimeSeconds(50);
+    config.configureAdminServer().withMaximumReadyWaitTimeSeconds(20).withMaximumPendingWaitTimeSeconds(20);
+    config.configureServer("ms1").withMaximumReadyWaitTimeSeconds(20).withMaximumPendingWaitTimeSeconds(20);
+    config.configureServer("standalone").withMaximumReadyWaitTimeSeconds(20).withMaximumPendingWaitTimeSeconds(20);
+    info.getReferencedClusters().forEach(testSupport::defineResources);
+    defineScenario().withCluster(CLUSTER, "ms1", "ms2").withServers("standalone", "standalone-default").build();
+
+    V1Pod pod = getPod(serverName);
+    pod.getMetadata().name(LegalNames.toPodName(UID, serverName)).putLabelsItem(SERVERNAME_LABEL, serverName);
+    pod.setStatus(new V1PodStatus().phase(phase)
+        .addConditionsItem(new V1PodCondition().type("Ready").status("False")));
+
+    SystemClockTestSupport.increment(waitSeconds - 1);
+    updateDomainStatus();
+
+    assertThat(getRecordedDomain(), not(hasCondition(FAILED).withReason(SERVER_POD)));
+
+    SystemClockTestSupport.increment(2);
+    updateDomainStatus();
+
+    String message = LOGGER.formatMessage("Pending".equals(phase) ? PODS_NOT_RUNNING : PODS_NOT_READY);
+    assertThat(getRecordedDomain(), hasCondition(FAILED).withReason(SERVER_POD).withMessageContaining(message));
   }
 
   @Test
@@ -2119,6 +2269,18 @@ abstract class DomainStatusUpdateTestBase {
         new ClusterCondition(ClusterConditionType.AVAILABLE).withStatus(FALSE));
     ClusterResource clusterResource = testSupport.getResourceWithName(KubernetesTestSupport.CLUSTER, "cluster1");
     clusterResource.setStatus(status);
+  }
+
+  @Test
+  void whenAdminStartPolicyIsNever_reportShutdownStateGoal() {
+    configureDomain().withDefaultServerStartPolicy(ServerStartPolicy.IF_NEEDED)
+        .configureAdminServer().withServerStartPolicy(ServerStartPolicy.NEVER);
+    defineScenario().withServers("standalone").notStarting(ADMIN).build();
+
+    updateDomainStatus();
+
+    assertThat(getRecordedDomain(), hasStatusForServer(ADMIN).withStateGoal(SHUTDOWN_STATE));
+    assertThat(getRecordedDomain(), hasStatusForServer("standalone").withStateGoal(RUNNING_STATE));
   }
 
   @Test
