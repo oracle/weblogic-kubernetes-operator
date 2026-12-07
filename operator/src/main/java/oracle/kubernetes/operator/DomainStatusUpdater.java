@@ -1463,7 +1463,9 @@ public class DomainStatusUpdater {
       }
 
       private EffectiveServerSpec getExpectedServerSpec(String serverName) {
-        return getInfo().getServer(serverName, getClusterName(serverName));
+        return serverName.equals(getInfo().getAdminServerName())
+            ? getDomain().getAdminServerSpec()
+            : getInfo().getServer(serverName, getClusterName(serverName));
       }
 
       private Map<String, String> getServerPodLabels(String serverName) {
@@ -1577,7 +1579,8 @@ public class DomainStatusUpdater {
       }
 
       private String getServerName(V1Pod pod) {
-        return Optional.ofNullable(pod).map(V1Pod::getMetadata).map(V1ObjectMeta::getName).orElse("");
+        return Optional.ofNullable(PodHelper.getPodServerName(pod))
+            .orElseGet(() -> Optional.ofNullable(pod).map(V1Pod::getMetadata).map(V1ObjectMeta::getName).orElse(""));
       }
 
       private String getRunningState(String serverName) {
@@ -1707,6 +1710,9 @@ public class DomainStatusUpdater {
       }
 
       private String getStateGoal(String serverName, String clusterName) {
+        if (isAdminServer) {
+          return info.getDomain().getAdminServerSpec().getStateGoal();
+        }
         return info.getServer(serverName, clusterName).getStateGoal();
       }
 

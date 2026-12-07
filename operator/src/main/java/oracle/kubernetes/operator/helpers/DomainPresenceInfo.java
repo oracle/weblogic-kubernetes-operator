@@ -1131,8 +1131,21 @@ public class DomainPresenceInfo extends ResourcePresenceInfo {
    * @return the effective server spec.
    */
   public EffectiveServerSpec getServer(@Nonnull String serverName, @Nullable String clusterName) {
+    if (isAdminServer(serverName)) {
+      return getDomain().getAdminServerSpec();
+    }
     final ClusterSpec clusterSpec = getClusterSpecFromClusterResource(clusterName);
     return getDomainApi().getServer(serverName, clusterName, clusterSpec);
+  }
+
+  private boolean isAdminServer(String serverName) {
+    if (adminServerName != null) {
+      return adminServerName.equals(serverName);
+    }
+    // A resumed shutdown can have published server status before the topology has been loaded.
+    return Optional.ofNullable(getDomain().getStatus()).stream()
+        .flatMap(status -> status.getServers().stream())
+        .anyMatch(server -> server.isAdminServer() && Objects.equals(serverName, server.getServerName()));
   }
 
   private PrivateDomainApi getDomainApi() {

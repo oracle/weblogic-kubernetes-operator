@@ -19,6 +19,8 @@ import oracle.kubernetes.operator.work.TerminalStep;
 import oracle.kubernetes.utils.TestUtils;
 import oracle.kubernetes.weblogic.domain.DomainConfiguratorFactory;
 import oracle.kubernetes.weblogic.domain.model.DomainResource;
+import oracle.kubernetes.weblogic.domain.model.DomainTestUtils;
+import oracle.kubernetes.weblogic.domain.model.ServerStatus;
 import org.hamcrest.junit.MatcherAssert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,6 +97,35 @@ class PodHelperTest {
     testSupport.doOnDelete(POD, context -> assertThat(context.gracePeriodSeconds(), is(120L)));
 
     testSupport.runSteps(PodHelper.deletePodStep(SERVER_NAME, false, terminalStep));
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void whenAdminPodIsRunning_useItsShutdownTimeoutForDeleteGrace(boolean adminNameCached) throws Exception {
+    domainPresenceInfo.getDomain().setSpec(new DomainTestUtils().readDomain("""
+        spec:
+          serverPod:
+            shutdown:
+              timeoutSeconds: 30
+          adminServer:
+            serverPod:
+              shutdown:
+                timeoutSeconds: 110
+        """).getSpec());
+    if (adminNameCached) {
+      domainPresenceInfo.setAdminServerName(SERVER_NAME);
+    } else {
+      domainPresenceInfo.getDomain().getOrCreateStatus()
+          .addServer(new ServerStatus().withServerName(SERVER_NAME).withIsAdminServer(true));
+    }
+    domainPresenceInfo.setServerPod(SERVER_NAME, pod);
+    domainPresenceInfo.updateLastKnownServerStatus(SERVER_NAME, "RUNNING");
+    testSupport.defineResources(pod);
+    testSupport.doOnDelete(POD, context -> assertThat(context.gracePeriodSeconds(), is(120L)));
+
+    testSupport.runSteps(PodHelper.deletePodStep(SERVER_NAME, false, terminalStep));
+
+    assertThat(terminalStep.wasRun(), is(true));
   }
 
   @Test
