@@ -5,7 +5,7 @@ apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
   annotations:
-    weblogic.sha256: ef30589c812e21c287c59afe103f4ae7a48bdff61d4f9e8a2a53409629513b1a
+    weblogic.sha256: 9896ed0e1c06a5a876ecfecc5b5a6a87415bf552ccbf929e2269e6bf12a163d9
   name: domains.weblogic.oracle
 spec:
   group: weblogic.oracle
@@ -47,9 +47,9 @@ spec:
                   appropriate. See https://github.com/oracle/weblogic-monitoring-exporter.
                 properties:
                   image:
-                    default: ghcr.io/oracle/weblogic-monitoring-exporter:2.3.19
+                    default: ghcr.io/oracle/weblogic-monitoring-exporter:2.3.20
                     description: The WebLogic Monitoring Exporter sidecar container
-                      image name. Defaults to ghcr.io/oracle/weblogic-monitoring-exporter:2.3.19
+                      image name. Defaults to ghcr.io/oracle/weblogic-monitoring-exporter:2.3.20
                     type: string
                   imagePullPolicy:
                     description: The image pull policy for the WebLogic Monitoring
