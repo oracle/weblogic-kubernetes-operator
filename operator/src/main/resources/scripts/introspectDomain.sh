@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (c) 2018, 2025, Oracle and/or its affiliates.
+# Copyright (c) 2018, 2026, Oracle and/or its affiliates.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 
 #
@@ -131,6 +131,7 @@ logFileRotate ${ilog_file} ${INTROSPECTOR_LOG_FILE_MAX:-11}
 #
 
 doIntrospect() {
+  local weblogicVersion=
 
   trace "Introspecting domain '${DOMAIN_UID}', log location: '$ilog_file'"
 
@@ -227,7 +228,7 @@ doIntrospect() {
   # check if we're using a supported WebLogic version
   # (the check  will log a message if it fails)
 
-  checkWebLogicVersion || exit 1
+  checkWebLogicVersion "$weblogicVersion" || exit 1
 
   # start node manager
   # run instrospector wlst script

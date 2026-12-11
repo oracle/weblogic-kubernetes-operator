@@ -1,4 +1,4 @@
-// Copyright (c) 2018, 2025, Oracle and/or its affiliates.
+// Copyright (c) 2018, 2026, Oracle and/or its affiliates.
 // Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 
 package oracle.kubernetes.operator.watcher;
@@ -7,13 +7,10 @@ import java.io.Serial;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Consumer;
 import javax.annotation.Nonnull;
 
 import io.kubernetes.client.openapi.ApiException;
@@ -36,28 +33,20 @@ import oracle.kubernetes.operator.logging.LoggingFactory;
 import oracle.kubernetes.utils.SystemClock;
 
 /** Watches for Jobs to become Ready or leave Ready state. */
-public class JobWatcher extends Watcher<V1Job> implements WatchListener<V1Job> {
-  static final WatchListener<V1Job> NULL_LISTENER = r -> {};
+public class JobWatcher extends Watcher<V1Job> {
 
   private static final LoggingFacade LOGGER = LoggingFactory.getLogger("Operator", "Operator");
 
   private final String namespace;
 
-  // Map of Job name to Runnable
-  private final Map<String,Consumer<V1Job>> completeCallbackRegistrations = new ConcurrentHashMap<>();
-
   private JobWatcher(
       String namespace,
       String initialResourceVersion,
       WatchTuning tuning,
+      WatchListener<V1Job> listener,
       AtomicBoolean isStopping) {
-    super(initialResourceVersion, tuning, isStopping);
-    setListener(this);
+    super(initialResourceVersion, tuning, isStopping, listener);
     this.namespace = namespace;
-  }
-
-  private void dispatchCallback(String jobName, V1Job job) {
-    Optional.ofNullable(completeCallbackRegistrations.get(jobName)).ifPresent(callback -> callback.accept(job));
   }
 
   @Override
@@ -78,7 +67,7 @@ public class JobWatcher extends Watcher<V1Job> implements WatchListener<V1Job> {
    * @param ns Namespace
    * @param initialResourceVersion Initial resource version or empty string
    * @param tuning Tuning parameters for the watch, for example watch lifetime
-   * @param listener a null listener to keep the same signature as other watcher create methods
+   * @param listener listener for Job watch events
    * @param isStopping Stop signal
    * @return Job watcher for the namespace
    */
@@ -87,9 +76,9 @@ public class JobWatcher extends Watcher<V1Job> implements WatchListener<V1Job> {
         String ns,
         String initialResourceVersion,
         WatchTuning tuning,
-        @SuppressWarnings("unused") WatchListener<V1Job> listener,
+        WatchListener<V1Job> listener,
         AtomicBoolean isStopping) {
-    JobWatcher watcher = new JobWatcher(ns, initialResourceVersion, tuning, isStopping);
+    JobWatcher watcher = new JobWatcher(ns, initialResourceVersion, tuning, listener, isStopping);
     watcher.start(factory);
     return watcher;
   }
@@ -184,29 +173,6 @@ public class JobWatcher extends Watcher<V1Job> implements WatchListener<V1Job> {
   public Watchable<V1Job> initiateWatch(ListOptions options) throws ApiException {
     return RequestBuilder.JOB.watch(namespace,
             options.labelSelector(LabelConstants.DOMAINUID_LABEL + "," + LabelConstants.CREATEDBYOPERATOR_LABEL));
-  }
-
-  /**
-   * receive response.
-   * @param item item
-   */
-  public void receivedResponse(Watch.Response<V1Job> item) {
-    LOGGER.entering();
-
-    LOGGER.fine("JobWatcher.receivedResponse response item: " + item);
-    switch (item.type) {
-      case "ADDED", "MODIFIED":
-        dispatchCallback(getJobName(item), item.object);
-        break;
-      case "DELETED", "ERROR":
-      default:
-    }
-
-    LOGGER.exiting();
-  }
-
-  private String getJobName(Watch.Response<V1Job> item) {
-    return item.object.getMetadata().getName();
   }
 
   public static class DeadlineExceededException extends Exception implements IntrospectionJobHolder {

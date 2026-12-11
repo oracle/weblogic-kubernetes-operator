@@ -1,4 +1,4 @@
-// Copyright (c) 2018, 2025, Oracle and/or its affiliates.
+// Copyright (c) 2018, 2026, Oracle and/or its affiliates.
 // Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 
 package oracle.kubernetes.operator.watcher;
@@ -30,7 +30,6 @@ import static oracle.kubernetes.operator.DomainProcessorTestSetup.NS;
 import static oracle.kubernetes.operator.DomainProcessorTestSetup.UID;
 import static oracle.kubernetes.operator.LabelConstants.CREATEDBYOPERATOR_LABEL;
 import static oracle.kubernetes.operator.LabelConstants.DOMAINUID_LABEL;
-import static oracle.kubernetes.operator.watcher.JobWatcher.NULL_LISTENER;
 import static org.hamcrest.Matchers.both;
 import static org.hamcrest.Matchers.hasEntry;
 import static org.hamcrest.Matchers.is;
@@ -118,12 +117,12 @@ class JobWatcherTest extends WatcherTestBase implements WatchListener<V1Job> {
   @SuppressWarnings("unchecked")
   @Override
   protected <T> T createObjectWithMetaData(V1ObjectMeta metaData) {
-    return (T) new V1Job().metadata(metaData);
+    return (T) markJobCompleted(new V1Job().metadata(metaData));
   }
 
   @Override
   protected JobWatcher createWatcher(String ns, AtomicBoolean stopping, BigInteger rv) {
-    return JobWatcher.create(this, ns, rv.toString(), tuning, NULL_LISTENER, stopping);
+    return JobWatcher.create(this, ns, rv.toString(), tuning, this, stopping);
   }
 
   @Test
@@ -258,13 +257,4 @@ class JobWatcherTest extends WatcherTestBase implements WatchListener<V1Job> {
     return markJobCompleted(createJob());
   }
 
-  @Override
-  public void receivedEvents_areSentToListeners() {
-    // Override as JobWatcher doesn't currently implement listener for callback
-  }
-
-  @Override
-  public void receivedEvents_areNotSentToListenersWhenWatchersPaused() {
-    // Override as JobWatcher doesn't currently implement listener for callback
-  }
 }

@@ -346,7 +346,8 @@ createWLDomain() {
   # if yes. then run create domain again
 
 
-  local current_version=$(getWebLogicVersion)
+  resolveWebLogicVersion
+  local current_version="$weblogicVersion"
   local current_jdkpath=$(readlink -f $JAVA_HOME)
   # check for version:  can only be rolling
 
@@ -824,7 +825,8 @@ createPrimordialDomain() {
 
 checkSecureModeForUpgrade() {
     trace "Checking existing domain configuration "
-    local cur_wl_ver="`getWebLogicVersion`"
+    resolveWebLogicVersion
+    local cur_wl_ver="$weblogicVersion"
     local exp_wl_ver="14.1.2.0.0"
     trace "Current pod version " $cur_wl_ver
     # Only do this if the wls version in the pod is >= 14.1.2.0
@@ -1004,7 +1006,8 @@ wdtUpdateModelDomain() {
   # make sure wdt create write out the merged model to a file in the root of the domain
   export __WLSDEPLOY_STORE_MODEL__=1
 
-  local pod_version=$(getWebLogicVersion)
+  resolveWebLogicVersion
+  local pod_version="$weblogicVersion"
   local config_version=$(grep '<domain-version>' $DOMAIN_HOME/config/config.xml | sed -n 's/.*<domain-version>\(.*\)<\/domain-version>.*/\1/p')
   local major_pod_version=$(echo $pod_version | cut -d'.' -f1)
   local major_config_version=$(echo $config_version | cut -d'.' -f1)
