@@ -82,7 +82,8 @@ createDomainOnPVWLDomain() {
   if  [ -f ${DOMAIN_HOME}/config/config.xml ]; then
     trace "Domain already exists: no operation needed"
     if [ "$(required_rcu)" == "1" ]; then
-      local curl_wl_ver="`getWebLogicVersion`"
+      resolveWebLogicVersion
+      local curl_wl_ver="$weblogicVersion"
       local curl_domain_ver="`getDomainVersion`"
       local wl_major_ver="`getMajorVersion ${curl_wl_ver}`"
       local domain_major_ver="`getMajorVersion ${curl_domain_ver}`"

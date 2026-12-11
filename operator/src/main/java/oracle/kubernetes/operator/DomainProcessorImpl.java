@@ -41,6 +41,7 @@ import oracle.kubernetes.operator.helpers.EventHelper.EventData;
 import oracle.kubernetes.operator.helpers.EventHelper.EventItem;
 import oracle.kubernetes.operator.helpers.KubernetesEventObjects;
 import oracle.kubernetes.operator.helpers.KubernetesUtils;
+import oracle.kubernetes.operator.helpers.LegalNames;
 import oracle.kubernetes.operator.helpers.NamespaceHelper;
 import oracle.kubernetes.operator.helpers.PodDisruptionBudgetHelper;
 import oracle.kubernetes.operator.helpers.PodHelper;
@@ -616,36 +617,23 @@ public class DomainProcessorImpl implements DomainProcessor, MakeRightExecutor {
    * @param item watch event
    */
   public void dispatchJobWatch(Watch.Response<V1Job> item) {
+    if (!MODIFIED.equals(item.type) || item.object == null) {
+      return;
+    }
+
     V1Job job = item.object;
-    String domainUid = getJobDomainUid(job);
-    String namespace = Optional.ofNullable(job.getMetadata()).map(V1ObjectMeta::getNamespace).orElse(null);
-    if (domainUid == null || namespace == null) {
+    V1ObjectMeta metadata = job.getMetadata();
+    String domainUid = KubernetesUtils.getDomainUidLabel(metadata);
+    if (domainUid == null || metadata.getNamespace() == null || metadata.getDeletionTimestamp() != null
+        || !LegalNames.toJobIntrospectorName(domainUid).equals(metadata.getName())) {
       return;
     }
 
-    DomainPresenceInfo info = getExistingDomainPresenceInfo(namespace, domainUid);
-    if (info == null) {
-      return;
-    }
-
-    switch (item.type) {
-      case MODIFIED:
-        if (JobWatcher.isComplete(job) || JobWatcher.isFailed(job)) {
-          createMakeRightOperation(info).interrupt().withExplicitRecheck().execute();
-        }
-        break;
-      default:
+    DomainPresenceInfo info = getExistingDomainPresenceInfo(metadata.getNamespace(), domainUid);
+    if (info != null && (JobWatcher.isComplete(job) || JobWatcher.isFailed(job))) {
+      createMakeRightOperation(info).interrupt().withExplicitRecheck().execute();
     }
   }
-
-  private static String getJobDomainUid(V1Job job) {
-    return Optional.ofNullable(job)
-            .map(V1Job::getMetadata)
-            .map(V1ObjectMeta::getLabels)
-            .orElse(Collections.emptyMap())
-            .get(LabelConstants.DOMAINUID_LABEL);
-  }
-
 
   /**
    * Dispatch pod watch event.

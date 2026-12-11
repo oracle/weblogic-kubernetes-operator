@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright (c) 2017, 2024, Oracle and/or its affiliates.
+# Copyright (c) 2017, 2026, Oracle and/or its affiliates.
 # Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 
 set -o pipefail
@@ -500,13 +500,22 @@ hasWebLogicPatches()
 #     to pass version checks "9999.9999.9999.9999"
 getWebLogicVersion()
 {
-  $ORACLE_HOME/oracle_common/common/bin/wlst.sh /weblogic-operator/scripts/wlversion.py > /dev/null 2>&1
+  local wlver
+  "$ORACLE_HOME/oracle_common/common/bin/wlst.sh" /weblogic-operator/scripts/wlversion.py > /dev/null 2>&1
 
   if [ $? -eq 0 ] ; then
     wlver=$(cat /tmp/wlsversion.txt)
   fi
 
   echo ${wlver:-"9999.9999.9999.9999"}
+}
+
+# Called in the current shell so the successful lookup is available to later introspection steps.
+resolveWebLogicVersion()
+{
+  if [ -z "${weblogicVersion:-}" ] || [ "$weblogicVersion" = "9999.9999.9999.9999" ]; then
+    weblogicVersion=$(getWebLogicVersion)
+  fi
 }
 
 # getDomainVersion
@@ -544,23 +553,24 @@ getMajorVersion()
 checkWebLogicVersion()
 {
   [ "$SKIP_WL_VERSION_CHECK" = "true" ] && return 0
-  local cur_wl_ver="`getWebLogicVersion`"
+  local weblogicVersion="${1:-}"
+  resolveWebLogicVersion
   local exp_wl_ver="12.2.1.3.0"
   local exp_wl_12213_patches="${WL12213REQUIREDPATCHES:-"29135930"}"
-  if versionEQ "$cur_wl_ver" "12.2.1.3.0" ; then
+  if versionEQ "$weblogicVersion" "12.2.1.3.0" ; then
     if ! hasWebLogicPatches $exp_wl_12213_patches ; then
       trace SEVERE "The Operator requires that WebLogic version '12.2.1.3.0' have patch '$exp_wl_12213_patches'. To bypass this check, set env var SKIP_WL_VERSION_CHECK to 'true'."
       return 1
     fi
   fi
-  if versionEQ "$cur_wl_ver" "9999.9999.9999.9999" ; then
+  if versionEQ "$weblogicVersion" "9999.9999.9999.9999" ; then
     trace INFO "Could not determine WebLogic version. Assuming version is fine. (The Operator requires WebLogic version '${exp_wl_ver}' or higher, and also requires patches '$exp_wl_12213_patches' for version '12.2.1.3'.)."
     return 0
   fi
-  if versionGE "$cur_wl_ver" "${exp_wl_ver}" ; then
-    trace INFO "WebLogic version='$cur_wl_ver'. Version check passed. (The Operator requires WebLogic version '${exp_wl_ver}' or higher)."
+  if versionGE "$weblogicVersion" "${exp_wl_ver}" ; then
+    trace INFO "WebLogic version='$weblogicVersion'. Version check passed. (The Operator requires WebLogic version '${exp_wl_ver}' or higher)."
   else
-    trace SEVERE "WebLogic version='$cur_wl_ver' and the Operator requires WebLogic version '${exp_wl_ver}' or higher. To bypass this check, set env var SKIP_WL_VERSION_CHECK to 'true'."
+    trace SEVERE "WebLogic version='$weblogicVersion' and the Operator requires WebLogic version '${exp_wl_ver}' or higher. To bypass this check, set env var SKIP_WL_VERSION_CHECK to 'true'."
     return 1
   fi
   return 0

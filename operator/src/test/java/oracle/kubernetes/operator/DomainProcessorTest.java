@@ -2091,6 +2091,32 @@ class DomainProcessorTest {
             .reason("Error")))));
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"Complete", "Failed"})
+  void terminalIntrospectorJobEventStartsMakeRight(String condition) {
+    processor.registerDomainPresenceInfo(originalInfo);
+    V1Job job = createIntrospectorJob("watched");
+    job.getMetadata().putLabelsItem(DOMAINUID_LABEL, originalInfo.getDomainUid());
+    job.getStatus().addConditionsItem(new V1JobCondition().type(condition).status("True"));
+
+    processor.dispatchJobWatch(new Response<>("MODIFIED", job));
+
+    assertThat(testSupport.getNumItemsRun(), greaterThan(0));
+  }
+
+  @Test
+  void deletingIntrospectorJobAndUnrelatedJobDoNotInterruptMakeRight() {
+    processor.registerDomainPresenceInfo(originalInfo);
+    V1Job job = createIntrospectorJob("watched").status(createCompletedStatus());
+    job.getMetadata().putLabelsItem(DOMAINUID_LABEL, originalInfo.getDomainUid()).deletionTimestamp(SystemClock.now());
+    processor.dispatchJobWatch(new Response<>("MODIFIED", job));
+
+    job.getMetadata().deletionTimestamp(null).name("another-job");
+    processor.dispatchJobWatch(new Response<>("MODIFIED", job));
+
+    assertThat(testSupport.getNumItemsRun(), equalTo(0));
+  }
+
   private V1Job createIntrospectorJob(String uid) {
     return new V1Job().metadata(createJobMetadata(uid)).status(new V1JobStatus());
   }
