@@ -388,6 +388,17 @@ class ReadHealthStepTest {
   }
 
   @Test
+  void whenHealthReadRepeatedly_reuseObjectMapperConsistently() {
+    selectServer(MANAGED_SERVER1);
+    defineResponse(200, OK_RESPONSE, "http://" + MANAGED_SERVER1 + ".Test.svc:8001");
+
+    for (int i = 0; i < 3; i++) {
+      Packet packet = testSupport.runSteps(readHealthStep);
+      assertThat(getServerHealthMap(packet).get(MANAGED_SERVER1).getOverallHealth(), equalTo("ok"));
+    }
+  }
+
+  @Test
   void whenNotAuthorizedToReadHealth_verifySecretCleared() {
     selectServer(MANAGED_SERVER1);
 
