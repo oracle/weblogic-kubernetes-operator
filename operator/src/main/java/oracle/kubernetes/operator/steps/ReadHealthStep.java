@@ -57,6 +57,7 @@ public class ReadHealthStep extends Step {
   static final String OVERALL_HEALTH_FOR_SERVER_OVERLOADED =
       OVERALL_HEALTH_NOT_AVAILABLE + " (possibly overloaded)";
   private static final LoggingFacade LOGGER = LoggingFactory.getLogger("Operator", "Operator");
+  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
   private ReadHealthStep(Step next) {
     super(next);
@@ -284,8 +285,7 @@ public class ReadHealthStep extends Step {
           return null;
         }
 
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode root = mapper.readTree(jsonResult);
+        JsonNode root = OBJECT_MAPPER.readTree(jsonResult);
 
         JsonNode healthState = null;
         JsonNode subsystemName = null;
