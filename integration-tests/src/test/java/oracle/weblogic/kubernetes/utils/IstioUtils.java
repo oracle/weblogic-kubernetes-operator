@@ -98,12 +98,11 @@ public class IstioUtils {
         Paths.get(RESULTS_ROOT, "install-istio.sh");
     String installScript = istioInstallPath.toString();
 
-    // When install istio in OCNE environment,
-    // use BASE_IMAGES_REPO/devweblogic/istio-release instead of gcr.io/istio-release
+    // Default to the internal Istio image mirror for OCNE installs.
     if (OCNE) {
-      String ocneIstioRepo = BASE_IMAGES_REPO + "/" + BASE_IMAGES_TENANCY;
+      String ocneIstioRepo = BASE_IMAGES_REPO + "/" + BASE_IMAGES_TENANCY + "/istio-release";
       logger.info("replace istio installation hub in File {0}", installScript);
-      assertDoesNotThrow(() -> replaceStringInFile(installScript, "gcr.io", ocneIstioRepo),
+      assertDoesNotThrow(() -> replaceStringInFile(installScript, "docker.io/istio", ocneIstioRepo),
           String.format("Failed to replace string in File %s", installScript));
       assertDoesNotThrow(() -> replaceStringInFile(installScript, "--auth=instance_principal", " "),
           String.format("Failed to replace string in File %s", installScript));
