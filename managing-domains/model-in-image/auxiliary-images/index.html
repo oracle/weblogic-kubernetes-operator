@@ -23,29 +23,29 @@
     <meta itemprop="description" content="Auxiliary images are an alternative approach for supplying a domain&#39;s model files or other types of files.">
     <meta itemprop="datePublished" content="2019-02-23T16:45:16-05:00">
     <meta itemprop="dateModified" content="2019-02-23T16:45:16-05:00">
-    <meta itemprop="wordCount" content="1972">
+    <meta itemprop="wordCount" content="2272">
     <title>Auxiliary images :: WebLogic Kubernetes Operator</title>
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/images/logo.png?1797477493" rel="icon" type="image/png">
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/auto-complete/auto-complete.min.css?1797477493" rel="stylesheet">
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/auto-complete/auto-complete.min.js?1797477493" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search-lunr.min.js?1797477493" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search.min.js?1797477493" defer></script>
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/images/logo.png?1797533487" rel="icon" type="image/png">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/auto-complete/auto-complete.min.css?1797533487" rel="stylesheet">
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/auto-complete/auto-complete.min.js?1797533487" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search-lunr.min.js?1797533487" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/search.min.js?1797533487" defer></script>
     <script>
       window.relearn = window.relearn || {};
-      window.relearn.index_js_url="https://oracle.github.io/weblogic-kubernetes-operator/searchindex.en.js?1797477493";
+      window.relearn.index_js_url="https://oracle.github.io/weblogic-kubernetes-operator/searchindex.en.js?1797533487";
     </script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.min.js?1797477493" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.stemmer.support.min.js?1797477493" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.multi.min.js?1797477493" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.en.min.js?1797477493" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.min.js?1797533487" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.stemmer.support.min.js?1797533487" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.multi.min.js?1797533487" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/lunr/lunr.en.min.js?1797533487" defer></script>
     <script>
       window.relearn = window.relearn || {};
       window.relearn.contentLangs=['en'];
     </script>
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1797477493" rel="stylesheet" media="print" onload="this.media='all';this.onload=null;"><noscript><link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1797477493" rel="stylesheet"></noscript>
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/perfect-scrollbar/perfect-scrollbar.min.css?1797477493" rel="stylesheet">
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/theme.min.css?1797477493" rel="stylesheet">
-    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/format-html.min.css?1797477493" rel="stylesheet" id="R-format-style">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1797533487" rel="stylesheet" media="print" onload="this.media='all';this.onload=null;"><noscript><link href="https://oracle.github.io/weblogic-kubernetes-operator/fonts/fontawesome/css/fontawesome-all.min.css?1797533487" rel="stylesheet"></noscript>
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/perfect-scrollbar/perfect-scrollbar.min.css?1797533487" rel="stylesheet">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/theme.min.css?1797533487" rel="stylesheet">
+    <link href="https://oracle.github.io/weblogic-kubernetes-operator/css/format-html.min.css?1797533487" rel="stylesheet" id="R-format-style">
     <script>
       window.relearn = window.relearn || {};
       // configuration
@@ -128,6 +128,7 @@
         <li><a href="#example-1-basic-configuration">Example 1: Basic configuration</a></li>
         <li><a href="#example-2-source-locations">Example 2: Source locations</a></li>
         <li><a href="#example-3-multiple-images">Example 3: Multiple images</a></li>
+        <li><a href="#advanced-example--deliver-an-exploded-application-in-a-separate-image">Advanced example — Deliver an exploded application in a separate image</a></li>
       </ul>
     </li>
     <li><a href="#sample">Sample</a></li>
@@ -196,6 +197,7 @@
         <li><a href="#example-1-basic-configuration">Example 1: Basic configuration</a></li>
         <li><a href="#example-2-source-locations">Example 2: Source locations</a></li>
         <li><a href="#example-3-multiple-images">Example 3: Multiple images</a></li>
+        <li><a href="#advanced-example--deliver-an-exploded-application-in-a-separate-image">Advanced example — Deliver an exploded application in a separate image</a></li>
       </ul>
     </li>
     <li><a href="#sample">Sample</a></li>
@@ -411,6 +413,73 @@ In this case, the source location of the WebLogic Deploy Tooling installation fr
       - image: model-in-image:v1
       - image: new-model-in-image:v1
         sourceWDTInstallHome: None</code></pre></div>
+<h4 id="advanced-example--deliver-an-exploded-application-in-a-separate-image">Advanced example — Deliver an exploded application in a separate image<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
+<p>If you frequently patch a large application, you can deliver its exploded directory in a separate image.
+This lets you update WebLogic and the application independently. If you build a hotfix as a new image layer,
+nodes that already have the base layers pull only the new layer.</p>
+<p>In this example, the application image contains an exploded EAR in <code>/orders</code>. The auxiliary image supplies WDT,
+the model, and any remaining archive resources. Both options below make the application available at <code>/apps/orders</code>
+in the introspector and server pods. Use the same WDT model for either option.</p>
+<div class="highlight actionbar-wrapper wrap-code" dir="auto"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">appDeployments</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">Application</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">orders</span>:
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">SourcePath</span>: <span style="color:#ae81ff">/apps/orders</span>
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">StagingMode</span>: <span style="color:#ae81ff">nostage</span>
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">Target</span>: <span style="color:#ae81ff">cluster-1</span></span></span></code></pre></div>
+<p><strong>Option 1 — Mount the application image</strong></p>
+<p>If your cluster and container runtime support Kubernetes image volumes, mount the root of the application image at
+<code>/apps</code>. WebLogic can then read <code>/apps/orders</code> directly. 
+
+<a href="https://kubernetes.io/docs/concepts/storage/volumes/#image"
+   
+   
+target="_blank" rel="noopener noreferrer"
+>
+Kubernetes image volumes
+</a>
+</p>
+<div class="highlight actionbar-wrapper wrap-code" dir="auto"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">spec</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">serverPod</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">volumes</span>:
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">apps</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">image</span>:
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">reference</span>: <span style="color:#ae81ff">registry.example.com/orders:1.0</span>
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">pullPolicy</span>: <span style="color:#ae81ff">IfNotPresent</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">volumeMounts</span>:
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">apps</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">mountPath</span>: <span style="color:#ae81ff">/apps</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">readOnly</span>: <span style="color:#66d9ef">true</span></span></span></code></pre></div>
+<p><strong>Option 2 — Copy the application with an init container</strong></p>
+<p>If image volumes are unavailable, use an application image that includes <code>cp</code>. Each pod gets its own <code>emptyDir</code>,
+so configure the copy in both <code>spec.serverPod.initContainers</code> and <code>spec.introspector.serverPod.initContainers</code>.
+Mount the volume read-only in the main containers and writable in the copy containers.</p>
+<div class="highlight actionbar-wrapper wrap-code" dir="auto"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">spec</span>:
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">serverPod</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">volumes</span>:
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">apps</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">emptyDir</span>: {}
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">volumeMounts</span>:
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">apps</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">mountPath</span>: <span style="color:#ae81ff">/apps/orders</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">readOnly</span>: <span style="color:#66d9ef">true</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">initContainers</span>:
+</span></span><span style="display:flex;"><span>      - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">copy-orders</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">image</span>: <span style="color:#ae81ff">registry.example.com/orders:1.0</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">command</span>: [<span style="color:#e6db74">&#34;cp&#34;</span>, <span style="color:#e6db74">&#34;-R&#34;</span>, <span style="color:#e6db74">&#34;/orders/.&#34;</span>, <span style="color:#e6db74">&#34;/apps/orders/&#34;</span>]
+</span></span><span style="display:flex;"><span>        <span style="color:#f92672">volumeMounts</span>:
+</span></span><span style="display:flex;"><span>          - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">apps</span>
+</span></span><span style="display:flex;"><span>            <span style="color:#f92672">mountPath</span>: <span style="color:#ae81ff">/apps/orders</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>  <span style="color:#f92672">introspector</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">serverPod</span>:
+</span></span><span style="display:flex;"><span>      <span style="color:#f92672">initContainers</span>:
+</span></span><span style="display:flex;"><span>        - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">copy-orders</span>
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">image</span>: <span style="color:#ae81ff">registry.example.com/orders:1.0</span>
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">command</span>: [<span style="color:#e6db74">&#34;cp&#34;</span>, <span style="color:#e6db74">&#34;-R&#34;</span>, <span style="color:#e6db74">&#34;/orders/.&#34;</span>, <span style="color:#e6db74">&#34;/apps/orders/&#34;</span>]
+</span></span><span style="display:flex;"><span>          <span style="color:#f92672">volumeMounts</span>:
+</span></span><span style="display:flex;"><span>            - <span style="color:#f92672">name</span>: <span style="color:#ae81ff">apps</span>
+</span></span><span style="display:flex;"><span>              <span style="color:#f92672">mountPath</span>: <span style="color:#ae81ff">/apps/orders</span></span></span></code></pre></div>
+<p>When updating the application, use the same new image tag or digest in both init container declarations.</p>
 <h3 id="sample">Sample<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The 
 
@@ -764,8 +833,8 @@ Upgrade the <code>weblogic.oracle/v8</code> schema domain resource manually
 </div>
       </div>
     </aside>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/perfect-scrollbar/perfect-scrollbar.min.js?1797477493" defer></script>
-    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/theme.min.js?1797477493" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/perfect-scrollbar/perfect-scrollbar.min.js?1797533487" defer></script>
+    <script src="https://oracle.github.io/weblogic-kubernetes-operator/js/theme.min.js?1797533487" defer></script>
     <div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
   </body>
 </html>
