@@ -162,6 +162,81 @@ spec:
         sourceWDTInstallHome: None
 ```
 
+#### Advanced example — Deliver an exploded application in a separate image
+
+If you frequently patch a large application, you can deliver its exploded directory in a separate image.
+This lets you update WebLogic and the application independently. If you build a hotfix as a new image layer,
+nodes that already have the base layers pull only the new layer.
+
+In this example, the application image contains an exploded EAR in `/orders`. The auxiliary image supplies WDT,
+the model, and any remaining archive resources. Both options below make the application available at `/apps/orders`
+in the introspector and server pods. Use the same WDT model for either option.
+
+```yaml
+appDeployments:
+  Application:
+    orders:
+      SourcePath: /apps/orders
+      StagingMode: nostage
+      Target: cluster-1
+```
+
+**Option 1 — Mount the application image**
+
+If your cluster and container runtime support Kubernetes image volumes, mount the root of the application image at
+`/apps`. WebLogic can then read `/apps/orders` directly. [Kubernetes image volumes](https://kubernetes.io/docs/concepts/storage/volumes/#image)
+
+```yaml
+spec:
+  serverPod:
+    volumes:
+      - name: apps
+        image:
+          reference: registry.example.com/orders:1.0
+          pullPolicy: IfNotPresent
+    volumeMounts:
+      - name: apps
+        mountPath: /apps
+        readOnly: true
+```
+
+**Option 2 — Copy the application with an init container**
+
+If image volumes are unavailable, use an application image that includes `cp`. Each pod gets its own `emptyDir`,
+so configure the copy in both `spec.serverPod.initContainers` and `spec.introspector.serverPod.initContainers`.
+Mount the volume read-only in the main containers and writable in the copy containers.
+
+```yaml
+spec:
+  serverPod:
+    volumes:
+      - name: apps
+        emptyDir: {}
+    volumeMounts:
+      - name: apps
+        mountPath: /apps/orders
+        readOnly: true
+    initContainers:
+      - name: copy-orders
+        image: registry.example.com/orders:1.0
+        command: ["cp", "-R", "/orders/.", "/apps/orders/"]
+        volumeMounts:
+          - name: apps
+            mountPath: /apps/orders
+
+  introspector:
+    serverPod:
+      initContainers:
+        - name: copy-orders
+          image: registry.example.com/orders:1.0
+          command: ["cp", "-R", "/orders/.", "/apps/orders/"]
+          volumeMounts:
+            - name: apps
+              mountPath: /apps/orders
+```
+
+When updating the application, use the same new image tag or digest in both init container declarations.
+
 ### Sample
 
 The [Model in Image Sample]({{% relref "/samples/domains/model-in-image/initial.md" %}})
