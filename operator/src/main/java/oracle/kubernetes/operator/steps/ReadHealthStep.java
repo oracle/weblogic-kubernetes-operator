@@ -1,4 +1,4 @@
-// Copyright (c) 2018, 2024, Oracle and/or its affiliates.
+// Copyright (c) 2018, 2026, Oracle and/or its affiliates.
 // Licensed under the Universal Permissive License v 1.0 as shown at https://oss.oracle.com/licenses/upl.
 
 package oracle.kubernetes.operator.steps;
@@ -252,6 +252,8 @@ public class ReadHealthStep extends Step {
     }
 
     static class HealthResponseProcessing {
+      private static final ObjectMapper HEALTH_RESPONSE_MAPPER = new ObjectMapper();
+
       private final String serverName;
       private final Packet packet;
       private final HttpResponse<String> response;
@@ -284,8 +286,7 @@ public class ReadHealthStep extends Step {
           return null;
         }
 
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode root = mapper.readTree(jsonResult);
+        JsonNode root = HEALTH_RESPONSE_MAPPER.readTree(jsonResult);
 
         JsonNode healthState = null;
         JsonNode subsystemName = null;
